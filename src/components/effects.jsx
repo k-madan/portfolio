@@ -518,7 +518,6 @@ export function Viewfinder({ year }) {
   return (
     <span className="vf" aria-hidden="true">
       <i className="c tl" /><i className="c tr" /><i className="c bl" /><i className="c br" />
-      <span className="rec"><b />REC</span>
       <span className="bat"><b /><b /><b /></span>
       {year && <span className="stamp">’{String(year).slice(2)}</span>}
     </span>

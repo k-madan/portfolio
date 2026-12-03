@@ -10,7 +10,6 @@ export default function Resume() {
         <h1 className="h-lg">My resume</h1>
         <div className="res-actions">
           <a className="btn" href="resume.pdf" download="Khushi-Madan-Resume.pdf">Download PDF <span className="arr">↓</span></a>
-          <a className="btn ghost" href="resume.pdf" target="_blank" rel="noreferrer">Open in new tab ↗</a>
         </div>
       </header>
 
@@ -34,8 +33,8 @@ export default function Resume() {
           <aside className="side">
             <div className="box reveal">
               <h4>Education</h4>
-              <div style={{ fontWeight: 600 }}>{education.school}</div>
-              <div className="muted" style={{ fontSize: 15 }}>{education.degree}</div>
+              <div style={{ fontWeight: 500 }}>{education.school}</div>
+              <div className="muted" style={{ fontSize: 16 }}>{education.degree}</div>
               <div className="mono muted" style={{ marginTop: 8 }}>{education.dates} · GPA {education.gpa}</div>
               <div style={{ marginTop: 14, fontSize: 14 }} className="muted">{education.coursework.join(' · ')}</div>
             </div>
@@ -47,7 +46,7 @@ export default function Resume() {
             ))}
             <div className="box reveal">
               <h4>Organizations</h4>
-              {education.clubs.map((c) => <div key={c} style={{ fontSize: 15, padding: '4px 0' }}>{c}</div>)}
+              {education.clubs.map((c) => <div key={c} style={{ fontSize: 16, padding: '4px 0' }}>{c}</div>)}
             </div>
             <div className="box reveal">
               <h4>Contact</h4>

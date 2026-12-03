@@ -69,7 +69,6 @@ export default function About() {
         <div className="about-grid">
           <div className="portrait-board reveal">
             <Polaroid src="img/profile.jpg" alt="Khushi Madan standing in front of a Berkeley campus building" caption="berkeley, ca" tilt={-2.5} />
-            <span className="stamp-postal" aria-hidden="true"><b>BERKELEY</b><small>CA · 94720</small></span>
           </div>
           <div className="about-body">
             <p className="reveal">I’m a student at <strong>UC Berkeley</strong> studying <strong>Cognitive Science and Data Science, with Design Innovation</strong>. I work where human behavior meets technology: I figure out why something feels confusing, then design — and often build — the version that doesn’t.</p>

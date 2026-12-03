@@ -654,6 +654,7 @@ const all = [
     tools: ['Figma'],
     stats: [['1', 'week'], ['4', 'key screens']],
     cover: img('matcha-hifi.png'),
+    thumb: img('matcha-screen.jpg'),
     device: { kind: 'laptop', screen: img('matcha-screen.jpg'), tour: [
       { src: img('matcha-screen.jpg'), tap: [[0.898, 0.738]] },
       { src: img('matcha-tour-filters.jpg'), tap: [[0.768, 0.8]] },

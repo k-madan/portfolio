@@ -44,8 +44,7 @@ export default function FocusPhoto({ src, alt }) {
     <figure className="fp" ref={box} data-cursor="Focus">
       <img className="fp-soft" src={src} alt="" aria-hidden="true" draggable="false" />
       <img className="fp-sharp" src={src} alt={alt} draggable="false" />
-      <span className="fp-box" aria-hidden="true"><i className="fp-cross" /><b>AF</b></span>
-      <span className="fp-hud" aria-hidden="true"><span>▶ 100-0001</span><span className="fp-date">’26 12 02</span></span>
+      <span className="fp-box" aria-hidden="true"><i className="fp-cross" /></span>
     </figure>
   )
 }

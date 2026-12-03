@@ -84,7 +84,6 @@ function FocusHero() {
   const name = useRef(), now = useRef()
   const pv = (slug) => ({ 'data-preview': getProject(slug).cover, 'data-tint': getProject(slug).tint, 'data-cursor': 'View' })
   useTyper(name)
-  const toContact = (e) => { e.preventDefault(); document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }) }
   return (
     <section className="fh">
       <div className="wrap">
@@ -96,10 +95,6 @@ function FocusHero() {
             </h1>
             <p className="fh-lede">I study <span className="serif">cognitive science</span>, <span className="serif">data science</span> and <span className="serif">design innovation</span> at UC&nbsp;Berkeley.</p>
             <p className="fh-status"><span className="dot" /> Open to Summer 2027 internships</p>
-            <div className="fh-links">
-              <a href="#contact" onClick={toContact} data-cursor="Say hi">Contact me <span className="arr">→</span></a>
-              <a href="resume.pdf" target="_blank" rel="noreferrer">Resume <span className="arr">↗</span></a>
-            </div>
           </div>
           <FocusPhoto src="img/profile.jpg" alt="Khushi in front of a building at UC Berkeley" />
         </div>
@@ -153,7 +148,7 @@ function MoreWork() {
             <span className="t">{p.title}</span>
             <span className="muted hide-sm" style={{ fontSize: 15 }}>{p.blurb}</span>
             <span className="muted mono hide-sm">{p.year}</span>
-            <span className="pill" style={{ justifySelf: 'end', fontSize: 12 }}>In progress</span>
+            <span className="muted" style={{ justifySelf: 'end', fontSize: 14 }}>In progress</span>
           </div>
         ))}
       </div>
@@ -179,20 +174,6 @@ const TOOLBOX = [
   { label: 'Cognitive Science', bg: 'rgba(47,127,181,.82)', fg: '#fff' },
 ]
 
-function CtaCard() {
-  return (
-    <div className="cta reveal">
-      <div>
-        <h2 className="h-lg">Say <span className="serif">hi</span>.</h2>
-        <p className="muted" style={{ maxWidth: '52ch', marginTop: 14 }}>I’m looking for Summer 2027 internships in UI/UX design, design engineering and product design. If you’re working on something you think I’d like, I’d love to hear about it.</p>
-      </div>
-      <div className="cta-actions">
-        <a className="btn" href="#contact" onClick={(e) => { e.preventDefault(); document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }) }}>Get in touch <span className="arr">↗</span></a>
-        <a className="btn ghost" href="resume.pdf" target="_blank" rel="noreferrer">Resume</a>
-      </div>
-    </div>
-  )
-}
 
 const PASSES = [
   { src: 'img/trip-bled.jpg', caption: 'lake bled', code: 'LJU', city: 'Lake Bled', year: 2026, seat: '12A', color: '#2b2bf2' },
@@ -232,7 +213,7 @@ export default function Home() {
 
       <section className="section" style={{ paddingTop: 0 }}>
         <div className="wrap">
-          <div className="sec-head"><h2 className="h-md reveal">More work</h2><Link to="/designs" className="link-arrow reveal">Browse all designs →</Link></div>
+          <div className="sec-head"><h2 className="h-md reveal">More work</h2></div>
           <MoreWork />
         </div>
       </section>
@@ -260,9 +241,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section" style={{ paddingTop: 0 }}>
-        <div className="wrap"><CtaCard /></div>
-      </section>
     </div>
   )
 }

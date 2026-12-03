@@ -5,7 +5,6 @@ import { ToastProvider, LightboxProvider } from './components/ui'
 import Home from './pages/Home'
 import Work from './pages/Work'
 import CaseStudy from './pages/CaseStudy'
-import Designs from './pages/Designs'
 import About from './pages/About'
 import Resume from './pages/Resume'
 
@@ -33,7 +32,6 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/work" element={<Work />} />
             <Route path="/work/:slug" element={<CaseStudy />} />
-            <Route path="/designs" element={<Designs />} />
             <Route path="/about" element={<About />} />
             <Route path="/resume" element={<Resume />} />
             <Route path="*" element={<Navigate to="/" replace />} />

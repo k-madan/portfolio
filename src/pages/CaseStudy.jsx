@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
 import { Device } from '../components/effects'
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { projects, getProject } from '../data/projects'
 import { useCopy, useLightbox, useReveal } from '../components/ui'
 
@@ -80,7 +80,6 @@ function Compare({ it }) {
         <span className="tag-label on" style={{ right: 14 }}>{it.afterLabel}</span>
       </div>
       <figcaption>{it.note}</figcaption>
-      <div style={{ display: 'flex', gap: 18 }}>{it.beforeLink && <SrcLink l={it.beforeLink} />}{it.afterLink && <SrcLink l={it.afterLink} />}</div>
     </figure>
   )
 }
@@ -272,7 +271,6 @@ export default function CaseStudy() {
   }, [slug]) // eslint-disable-line
 
   if (!p) return <Navigate to="/work" replace />
-  const next = projects[(projects.indexOf(p) + 1) % projects.length]
   const all = []
   const add = (s, title) => { if (s && !all.some((a) => a.src === s)) all.push({ src: s, title }) }
   add(p.cover, `${p.title} — final design`)
@@ -301,12 +299,11 @@ export default function CaseStudy() {
       {/* Final design, up front */}
       <section className="wrap">
         <div className={`cs-cover reveal${p.device ? ' has-dev' : ''}`}>
-          {p.status && <span className="badge-live"><span className="dot" />{p.status}</span>}
           {p.device
             ? <div className="dev-box"><Device d={p.device} alt={`${p.title} — final design`} hover=".cs-cover" /></div>
             : <Shot item={p.cover} all={all} title={`${p.title} — final design`} className="cover-shot" />}
           <div className="cover-bar">
-            <span className="mono">↑ Final design</span>
+            <span />
             <a href={live.href} target="_blank" rel="noreferrer" className="btn" style={{ background: p.accent, color: '#fff' }}>{live.label} <span className="arr">↗</span></a>
           </div>
         </div>
@@ -407,6 +404,18 @@ export default function CaseStudy() {
         <div className="wrap">
           <div className="big-label reveal"><span>{n('result')}</span>Final design</div>
           <p className="result-lede reveal">{p.final.text}</p>
+          {p.style?.colors && (
+            <div className="style-strip in-final reveal">
+              <div>
+                <span className="mono muted">Type</span>
+                <div className="style-font">{p.style.fonts}</div>
+                {p.style.scale?.length > 0 && <div className="mono muted" style={{ marginTop: 6 }}>{p.style.scale.map(([n, s]) => `${n} ${s}`).join(' · ')}</div>}
+              </div>
+              <div className="swatches">
+                {p.style.colors.map((c) => <button key={c} className="swatch" onClick={() => copy(c, 'Copied')} data-cursor="Copy"><i style={{ background: c }} /><span>{c}</span></button>)}
+              </div>
+            </div>
+          )}
           {p.final.screens && <Screens items={p.final.screens} title={p.title} />}
           {p.final.embed && <LiveSite e={p.final.embed} />}
           {gallery.length > 0 && <div className="gal reveal">{gallery.map((g) => <Shot key={src(g)} item={g} all={all} title={p.title} />)}</div>}
@@ -425,26 +434,153 @@ export default function CaseStudy() {
         </section>
       )}
 
-      {p.style?.colors && (
-        <section className="wrap style-strip reveal">
-          <div>
-            <span className="mono muted">Type</span>
-            <div className="style-font">{p.style.fonts}</div>
-            {p.style.scale?.length > 0 && <div className="mono muted" style={{ marginTop: 6 }}>{p.style.scale.map(([n, s]) => `${n} ${s}`).join(' · ')}</div>}
-          </div>
-          <div className="swatches">
-            {p.style.colors.map((c) => <button key={c} className="swatch" onClick={() => copy(c, 'Copied')} data-cursor="Copy"><i style={{ background: c }} /><span>{c}</span></button>)}
-          </div>
-        </section>
-      )}
 
-      <div className="wrap">
-        <Link to={`/work/${next.slug}`} className="next" data-cursor="Next">
-          <div className="eyebrow">Next case study</div>
-          <div className="t" style={{ '--accent': next.accent }}>{next.title} →</div>
-          <p className="muted" style={{ maxWidth: '60ch' }}>{next.blurb}</p>
-        </Link>
-      </div>
+      <MoreCases current={p} />
     </div>
+  )
+}
+
+// After Impact: the page turns dark and the other case studies sit in a fold carousel.
+// The centre card faces you; the ones beside it fold away like doors. Drag, swipe,
+// scroll sideways or use the arrows; click a side card to bring it to the centre.
+const STRIPS = 14
+function MoreCases({ current }) {
+  const sec = useRef(), stage = useRef()
+  const navigate = useNavigate()
+  const i0 = projects.indexOf(current)
+  const others = [...projects.slice(i0 + 1), ...projects.slice(0, i0)]
+  const n = others.length
+  const pos = useRef(0), target = useRef(0), raf = useRef(0)
+  const [center, setCenter] = useState(0)
+
+  const wrapD = (d) => { const h = n / 2; return ((((d + h) % n) + n) % n) - h }
+  // The strip of cards lies on a surface that is flat in the middle and curves in toward
+  // you at the sides. Each card is cut into thin vertical strips placed along that curve,
+  // so a card bends as it slides out to the edge.
+  const paint = () => {
+    const cards = stage.current.children
+    if (!cards.length) return
+    const W = cards[0].offsetWidth, gap = W * 0.06, pitch = W + gap
+    const flat = W * 0.56, k = 1 / (W * 0.28), maxA = 1.22
+    const ang = (u) => Math.min(maxA, Math.max(0, u - flat) * k)
+    // walk the curve outward from the centre: x/z at arc length u (same on both sides, mirrored)
+    const at = (u) => {
+      const a = Math.abs(u), step = 6
+      let x = 0, z = 0
+      for (let t = 0; t < a; t += step) { const h = Math.min(step, a - t), th = ang(t + h / 2); x += Math.cos(th) * h; z += Math.sin(th) * h }
+      return { x: Math.sign(u) * x, z, th: Math.sign(u) * ang(a) }
+    }
+    for (let i = 0; i < cards.length; i++) {
+      const d = wrapD(i - pos.current), card = cards[i]
+      const strips = card.children, N = strips.length
+      const fade = Math.max(0, Math.min(1, (1.75 - Math.abs(d)) * 2))
+      card.style.opacity = String(fade)
+      card.style.visibility = fade > 0 ? 'visible' : 'hidden'
+      card.style.zIndex = String(100 - Math.round(Math.abs(d) * 10))
+      card.style.setProperty('--fold', Math.min(1, Math.max(0, Math.abs(d) - 0.35)).toFixed(3))
+      if (!fade) continue
+      // the card box stays put while its strips move, so steer its shadow to where the strips are
+      const c = at(d * pitch)
+      card.style.setProperty('--cx', `${c.x.toFixed(1)}px`)
+      card.style.setProperty('--cz', `${c.z.toFixed(1)}px`)
+      card.style.setProperty('--cth', `${(-c.th * 180 / Math.PI).toFixed(1)}deg`)
+      for (let k2 = 0; k2 < N; k2++) {
+        const u = d * pitch + ((k2 + 0.5) / N - 0.5) * W
+        const p = at(u)
+        strips[k2].style.transform = `translate3d(${(p.x - ((k2 + 0.5) / N - 0.5) * W).toFixed(2)}px,0,${p.z.toFixed(2)}px) rotateY(${(-p.th * 180 / Math.PI).toFixed(2)}deg)`
+      }
+    }
+    const kk = ((Math.round(pos.current) % n) + n) % n
+    setCenter((c) => (c === kk ? c : kk))
+  }
+  const run = () => {
+    if (raf.current) return
+    const step = () => {
+      pos.current += (target.current - pos.current) * 0.12
+      if (Math.abs(target.current - pos.current) < 0.001) pos.current = target.current
+      paint()
+      raf.current = pos.current === target.current ? 0 : requestAnimationFrame(step)
+    }
+    raf.current = requestAnimationFrame(step)
+  }
+  const go = (dir) => { target.current = Math.round(target.current) + dir; run() }
+
+  useEffect(() => {
+    pos.current = target.current = 0; paint()
+    const el = sec.current
+    el.classList.remove('up')
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add('up'); io.disconnect() } }, { threshold: 0.25 })
+    io.observe(el)
+    const st = stage.current
+    let drag = null, wheelT = 0
+    const down = (e) => { drag = { card: e.target.closest('.mc-card'), x: e.clientX, p: pos.current, moved: 0, W: st.children[0].offsetWidth * 0.78 }; st.setPointerCapture(e.pointerId) }
+    const move = (e) => {
+      if (!drag) return
+      const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx))
+      pos.current = target.current = drag.p - dx / drag.W; cancelAnimationFrame(raf.current); raf.current = 0; paint()
+    }
+    const up = (e) => {
+      if (!drag) return
+      // the stage captures the pointer, so the browser sends the click to the stage, not the card: open the card here
+      if (e.type === 'pointerup' && drag.moved <= 6 && drag.card) { const slug = drag.card.dataset.slug; drag = null; navigate(`/work/${slug}`); return }
+      st.dataset.moved = drag.moved > 6 ? '1' : ''; target.current = Math.round(pos.current); drag = null; run() }
+    const wheel = (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return
+      e.preventDefault()
+      target.current += e.deltaX / 260
+      clearTimeout(wheelT); wheelT = setTimeout(() => { target.current = Math.round(target.current); run() }, 140)
+      run()
+    }
+    st.addEventListener('pointerdown', down); st.addEventListener('pointermove', move)
+    st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up)
+    st.addEventListener('wheel', wheel, { passive: false })
+    addEventListener('resize', paint)
+    return () => {
+      io.disconnect(); cancelAnimationFrame(raf.current); raf.current = 0; clearTimeout(wheelT)
+      st.removeEventListener('pointerdown', down); st.removeEventListener('pointermove', move)
+      st.removeEventListener('pointerup', up); st.removeEventListener('pointercancel', up)
+      st.removeEventListener('wheel', wheel); removeEventListener('resize', paint)
+    }
+  }, [current])
+
+  // pointer clicks are handled on the stage; this covers Enter on a focused card
+  const pick = (e, slug) => { e.preventDefault(); if (e.detail === 0) navigate(`/work/${slug}`) }
+
+  return (
+    <section className="more-cases" ref={sec} aria-label="More case studies">
+      <div className="wrap mc-head">
+        <h2>More case <span className="serif">studies</span></h2>
+        <div className="mc-arrows">
+          <button onClick={() => go(-1)} aria-label="Previous case study">←</button>
+          <button onClick={() => go(1)} aria-label="Next case study">→</button>
+        </div>
+      </div>
+      <div className="wrap"><div className="mc-screen">
+      <div className="mc-stage" ref={stage} onKeyDown={(e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1) }}>
+        {others.map((o, k) => (
+          <a key={o.slug} href={`#/work/${o.slug}`} className={`mc-card${k === center ? ' on' : ''}`} onClick={(e) => pick(e, o.slug)} data-slug={o.slug}
+            style={{ '--accent': o.accent, '--tint': o.tint }} data-cursor="Read" draggable="false"
+            aria-label={`${o.title} case study`}>
+            {Array.from({ length: STRIPS }, (_, si) => (
+              <span className="mc-strip" key={si} style={{ '--si': si }} aria-hidden={si ? 'true' : undefined}>
+                <span className="mc-face">
+                  <span className="mc-img">
+                    {(o.thumb || o.cover)
+                      ? <img src={o.thumb || o.cover} alt="" loading="lazy" draggable="false" onLoad={(e) => { const im = e.currentTarget; if (im.naturalHeight > im.naturalWidth) im.dataset.tall = '1' }} />
+                      : <span className="mc-ph" />}
+                        </span>
+                  <span className="mc-body">
+                    <b>{o.title}</b>
+                    <small>{o.kind} · {o.year}</small>
+                  </span>
+                  <span className="mc-shade" />
+                </span>
+              </span>
+            ))}
+          </a>
+        ))}
+      </div>
+      </div></div>
+    </section>
   )
 }

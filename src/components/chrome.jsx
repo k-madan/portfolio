@@ -7,7 +7,6 @@ import { useCopy, Magnetic } from './ui'
 const LINKS = [
   { to: '/', label: 'Home', end: true },
   { to: '/work', label: 'Case Studies', short: 'Work' },
-  { to: '/designs', label: 'Designs' },
   { to: '/about', label: 'About' },
   { to: '/resume', label: 'Resume' },
 ]
@@ -188,30 +187,78 @@ function useClock() {
   return t
 }
 
+
+// A paper plane that skywrites a heart with its dashed trail, then lands by the headline.
+const SKY = 'M4 160 C60 162 120 152 158 130 C104 100 78 56 106 32 C130 14 158 32 158 58 C158 32 186 14 210 32 C238 56 212 100 158 130 C192 146 240 122 272 40'
+function SkyPlane() {
+  const svg = useRef(), trail = useRef(), reveal = useRef(), plane = useRef()
+  useEffect(() => {
+    const el = svg.current, tr = trail.current, len = tr.getTotalLength()
+    const place = (p) => {
+      const a = tr.getPointAtLength(p * len), b = tr.getPointAtLength(Math.min(len, p * len + 0.5))
+      const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI
+      plane.current.setAttribute('transform', `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${ang.toFixed(1)})`)
+      reveal.current.style.strokeDashoffset = String(1 - p)
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { place(1); el.classList.add('landed'); return }
+    place(0)
+    let raf = 0
+    const fly = () => {
+      const t0 = performance.now(), dur = 3200
+      const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
+      const step = (now) => {
+        const x = Math.min(1, (now - t0) / dur)
+        place(ease(x))
+        if (x < 1) raf = requestAnimationFrame(step); else el.classList.add('landed')
+      }
+      el.classList.add('flying'); raf = requestAnimationFrame(step)
+    }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); setTimeout(fly, 250) } }, { threshold: 0.6 })
+    io.observe(el)
+    return () => { io.disconnect(); cancelAnimationFrame(raf) }
+  }, [])
+  return (
+    <svg className="talk-plane" ref={svg} viewBox="0 0 280 170" aria-hidden="true">
+      <defs><mask id="sky-reveal" maskUnits="userSpaceOnUse" x="-20" y="-20" width="320" height="210"><path ref={reveal} d={SKY} pathLength="1" className="sky-reveal" /></mask></defs>
+      <path ref={trail} d={SKY} className="sky-trail" mask="url(#sky-reveal)" />
+      <g ref={plane} className="sky-plane">
+        <g className="sky-bob">
+          <path className="wing" d="M-20 -11 L22 0 L-11 13 Z" />
+          <path className="fold" d="M22 0 L-11 13 L-7 2 Z" />
+          <path className="keel" d="M-7 2 L-13 15 L-11 13" />
+        </g>
+      </g>
+    </svg>
+  )
+}
+
 /* ───── Contact + footer ───── */
 export function Footer() {
   const copy = useCopy()
   const time = useClock()
   return (
-    <footer className="contact" id="contact">
+    <footer className="contact talk" id="contact">
       <div className="wrap">
-        <div className="eyebrow reveal">Contact</div>
-        <h2 className="contact-big reveal">Let’s build <span className="serif">something</span> useful together.</h2>
-        <div className="reveal" style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="talk-head reveal">
+          <SkyPlane />
+          <h2 className="talk-title">Reach out!</h2>
+        </div>
+        <p className="talk-lede reveal">I’m always up for a good conversation about design, research or traveling. If you think I’d fit your team, reach out.</p>
+        <div className="talk-actions reveal">
           <Magnetic>
             <button className="copy-mail" onClick={() => copy(contact.email, 'Email copied')} data-cursor="Copy">
               {contact.email} <span aria-hidden>⧉</span>
             </button>
           </Magnetic>
-        </div>
-        <div className="foot">
-          <span>© {new Date().getFullYear()} Khushi Madan — designed & built in React</span>
-          <span>Berkeley, CA · {time} PT</span>
-          <div className="foot-links">
+          <div className="talk-links">
             <a href={contact.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
             <a href={contact.github} target="_blank" rel="noreferrer">GitHub ↗</a>
             <a href="resume.pdf" target="_blank" rel="noreferrer">Resume ↗</a>
           </div>
+        </div>
+        <div className="foot">
+          <span>© {new Date().getFullYear()} Khushi Madan — designed & built in React</span>
+          <span>Berkeley, CA · {time} PT</span>
         </div>
       </div>
     </footer>

@@ -66,7 +66,6 @@ export default function Digicam({ trips }) {
               )}
               {hud && !grid && (
                 <div className="cam-hud" aria-hidden="true">
-                  <span className="tl">▶ 100-{String(i + 1).padStart(4, '0')}</span>
                   <span className="tr"><i className="bat" /></span>
                   <span className="bl">{t.caption}</span>
                   <span className="br">{stamp(t)}</span>
@@ -94,7 +93,6 @@ export default function Digicam({ trips }) {
             </div>
           </div>
         </div>
-        <div className="cam-brand" aria-hidden="true"><b>KM</b> DIGITAL <span>12.1 MEGA PIXELS</span></div>
       </div>
 
       <div className="cam-table">

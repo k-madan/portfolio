@@ -50,7 +50,7 @@ export default function FilmStrip({ shots }) {
           <svg viewBox="0 0 24 24"><path d="M21.5 12c0-.9-.7-1.5-1.6-1.5h-5.3L9.7 3.2H7.6l2.6 7.3H5.3L3.6 8.2H2l1 3.8-1 3.8h1.6l1.7-2.3h4.9l-2.6 7.3h2.1l4.9-7.3h5.3c.9 0 1.6-.6 1.6-1.5z" /></svg>
           <i />
         </span>
-        <span className="fs-seg fs-lead" aria-hidden="true"><em>KM 400</em></span>
+        <span className="fs-seg fs-lead" aria-hidden="true" />
         {shots.map((s, i) => (
           <figure className={`fs-seg fs-frame${s.wide ? ' wide' : ''}`} key={s.src} data-cursor={s.caption}>
             <span className="fs-pic">
@@ -60,7 +60,7 @@ export default function FilmStrip({ shots }) {
             <figcaption><b>{String(i + 1).padStart(2, '0')}A</b> {s.caption} <i>’{String(s.year).slice(2)}</i></figcaption>
           </figure>
         ))}
-        <span className="fs-seg fs-lead end" aria-hidden="true"><em>▸ KM 400</em></span>
+        <span className="fs-seg fs-lead end" aria-hidden="true" />
       </div>
     </div>
   )
