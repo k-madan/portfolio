@@ -38,7 +38,10 @@ const all = [
     tools: ['Figma', 'Design systems', 'Visual design'],
     stats: [['3', 'post types templated'], ['1', 'system for every post'], ['Live', 'on privy.io']],
     cover: img('privy-hero.jpg'),
-    device: { kind: 'laptop', screen: img('privy-hero.jpg'), tour: [{ src: img('privy-tour.jpg'), label: 'The live blog, top to bottom', scroll: true }] },
+    device: { kind: 'laptop', screen: img('privy-hero.jpg'), tour: [
+      { src: img('privy-tour.jpg'), ar: 2.0142, scroll: [0.3, 0.56], tap: [[0.492, 0.507]] },
+      { src: img('privy-tour-post.jpg'), ar: 1.6667, scroll: [0.35, 0.7] },
+    ] },
     links: [
       { label: 'See it live on privy.io', href: 'https://www.privy.io/blog' },
     ],
@@ -135,7 +138,11 @@ const all = [
     tools: ['Figma', 'User research', 'Prototyping'],
     stats: [['4', 'end-to-end workflows'], ['3', 'months'], ['4', 'designers']],
     cover: img('atlas-phone.png'),
-    device: { kind: 'phones', screens: [img('atlas-s-chat.jpg'), img('atlas-s-welcome.jpg'), img('atlas-s-deals.jpg')], tour: [{ src: img('atlas-s-welcome.jpg'), label: 'Welcome' }, { src: img('atlas-s-chat.jpg'), label: 'Chat' }, { src: img('atlas-s-deals.jpg'), label: 'Deals' }] },
+    device: { kind: 'phones', screens: [img('atlas-s-chat.jpg'), img('atlas-s-welcome.jpg'), img('atlas-s-deals.jpg')], tour: [
+      { src: img('atlas-s-welcome.jpg'), tap: [[0.31, 0.55]] },
+      { src: img('atlas-s-chat.jpg'), tap: [[0.5, 0.6], [0.13, 0.96]] },
+      { src: img('atlas-s-deals.jpg') },
+    ] },
     coverPos: '50% 38%',
     links: [
       { label: 'Try the prototype', href: 'https://www.figma.com/proto/Cw3N5ppltxv2Bs22oL6oUz/Untitled?node-id=0-3261&scaling=scale-down&content-scaling=fixed&page-id=0%3A1' },
@@ -235,7 +242,11 @@ const all = [
     tools: ['Figma', 'HTML', 'CSS', 'User interviews'],
     stats: [['6', 'weeks, research to launch'], ['3', 'person team'], ['Live', 'since 2024']],
     cover: img('esnet-live.jpg'),
-    device: { kind: 'laptop', screen: img('esnet-live.jpg'), tour: [{ src: img('esnet-tour-home.jpg'), label: 'Home', scroll: true }, { src: img('esnet-tour-guidance.jpg'), label: 'Guidance' }] },
+    device: { kind: 'laptop', screen: img('esnet-live.jpg'), tour: [
+      { src: img('esnet-tour-home.jpg'), ar: 1.3558, scroll: [0.5, 1], tap: [[0.792, 0.925]] },
+      { src: img('esnet-tour-guidance.jpg'), ar: 1.6783, scroll: [0.45, 0], tap: [[0.495, 0.173]] },
+      { src: img('esnet-tour-career.jpg'), ar: 1.2933, scroll: [0.5, 1] },
+    ] },
     links: [
       { label: 'Visit education.es.net', href: 'https://education.es.net/' },
       { label: 'Final presentation', href: 'https://docs.google.com/presentation/d/1fyyv0zd-mLafF8y3Um4m9ZQ23HFxwj0qV3ieRDNk7Eg/edit?usp=sharing' },
@@ -316,7 +327,12 @@ const all = [
     tools: ['Figma', 'HTML/CSS/JS', 'Claude agent', 'Usability testing'],
     stats: [['3', 'core features, cut from many'], ['7', 'step voice-guided recipe'], ['Live', 'web demo']],
     cover: img('mise-home.jpg'),
-    device: { kind: 'phones', screens: [img('mise-s-home.jpg'), img('mise-s-recipe.jpg'), img('mise-s-step2.jpg')], tour: [{ src: img('mise-s-home.jpg'), label: 'Home' }, { src: img('mise-s-setup.jpg'), label: 'Setup with the buddy' }, { src: img('mise-s-recipe.jpg'), label: 'Recipe' }, { src: img('mise-s-step2.jpg'), label: 'One step at a time' }] },
+    device: { kind: 'phones', screens: [img('mise-s-home.jpg'), img('mise-s-recipe.jpg'), img('mise-s-step2.jpg')], tour: [
+      { src: img('mise-s-home.jpg'), tap: [[0.5, 0.88]] },
+      { src: img('mise-s-recipe.jpg'), tap: [[0.5, 0.895]] },
+      { src: img('mise-s-setup.jpg'), tap: [[0.5, 0.93]] },
+      { src: img('mise-s-step2.jpg') },
+    ] },
     links: [
       { label: 'Try the cooking buddy', href: 'https://mise-team5.vercel.app/mise-cooking-buddy-demo.html?embed=0' },
       { label: 'Project site', href: 'https://mise-team5.vercel.app' },
@@ -444,7 +460,13 @@ const all = [
     tools: ['Figma', 'React', 'Claude Code', 'VS Code'],
     stats: [['1', 'week, design to code'], ['2', 'ways to verify'], ['Live', 'on your phone']],
     cover: img('vera-phone.png'),
-    device: { kind: 'phones', screens: [img('vera-s-welcome.jpg'), img('vera-s-feed.jpg')], tour: [{ src: img('vera-s-welcome.jpg'), label: 'Welcome' }, { src: img('vera-s-feed.jpg'), label: 'Feed' }] },
+    device: { kind: 'phones', screens: [img('vera-s-ffeed.jpg'), img('vera-s-fwelcome.jpg'), img('vera-s-profile.jpg')], tour: [
+      { src: img('vera-s-fwelcome.jpg'), tap: [[0.5, 0.732]] },
+      { src: img('vera-s-ffeed.jpg'), tap: [[0.24, 0.955]] },
+      { src: img('vera-s-profile.jpg'), tap: [[0.64, 0.49]] },
+      { src: img('vera-s-verify.jpg'), tap: [[0.5, 0.545]] },
+      { src: img('vera-s-work.jpg') },
+    ] },
     links: [
       { label: 'Test it on your phone', href: 'https://tinyurl.com/VeraProto' },
       { label: 'Figma prototype', href: 'https://www.figma.com/proto/jiABrxY4OzFSJqTB7r9sfj/B-B?node-id=164-48&p=f&scaling=scale-down&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=164%3A48' },
@@ -578,7 +600,13 @@ const all = [
     tools: ['Figma', 'Design systems', 'Prototyping'],
     stats: [['5', 'designers'], ['3', 'months'], ['1', 'design system']],
     cover: img('newrium-screen.jpg'),
-    device: { kind: 'laptop', screen: img('newrium-screen.jpg'), tour: [{ src: img('newrium-screen.jpg'), label: 'Home' }, { src: img('newrium-p-about.jpg'), label: 'About' }, { src: img('newrium-p-pillars.jpg'), label: 'Pillars' }, { src: img('newrium-p-bookshelf.jpg'), label: 'Bookshelf' }, { src: img('newrium-p-blog.jpg'), label: 'Blog' }] },
+    device: { kind: 'laptop', screen: img('newrium-screen.jpg'), tour: [
+      { src: img('newrium-screen.jpg'), tap: [[0.479, 0.075]] },
+      { src: img('newrium-p-pillars.jpg'), tap: [[0.599, 0.075]] },
+      { src: img('newrium-p-bookshelf.jpg'), tap: [[0.533, 0.075]] },
+      { src: img('newrium-p-blog.jpg'), tap: [[0.671, 0.075]] },
+      { src: img('newrium-p-about.jpg') },
+    ] },
     links: [
       { label: 'Prototype', href: 'https://www.figma.com/proto/HpQLbywlp5bxm8U49sAlx8/Untitled?node-id=1-838&scaling=scale-down&content-scaling=fixed&page-id=0%3A1' },
       { label: 'Figma file', href: 'https://www.figma.com/design/HpQLbywlp5bxm8U49sAlx8/Untitled?node-id=80-3311' },
@@ -626,7 +654,12 @@ const all = [
     tools: ['Figma'],
     stats: [['1', 'week'], ['4', 'key screens']],
     cover: img('matcha-hifi.png'),
-    device: { kind: 'laptop', screen: img('matcha-screen.jpg'), tour: [{ src: img('matcha-screen.jpg'), label: 'Home and map' }, { src: img('matcha-tour-cafe.jpg'), label: 'Café page and reviews' }, { src: img('matcha-tour-filters.jpg'), label: 'Filters' }] },
+    device: { kind: 'laptop', screen: img('matcha-screen.jpg'), tour: [
+      { src: img('matcha-screen.jpg'), tap: [[0.898, 0.738]] },
+      { src: img('matcha-tour-filters.jpg'), tap: [[0.768, 0.8]] },
+      { src: img('matcha-screen.jpg'), tap: [[0.093, 0.806]] },
+      { src: img('matcha-tour-cafe.jpg') },
+    ] },
     coverPos: '0% 50%',
     links: [
       { label: 'Prototype', href: 'https://www.figma.com/proto/9A2qOoJ5cnEeK5ZITIpIz9/MatchaMap?node-id=44-881&scaling=scale-down&content-scaling=fixed&page-id=0%3A1' },

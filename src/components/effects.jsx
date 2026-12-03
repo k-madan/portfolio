@@ -112,7 +112,20 @@ export function StackType({ text = 'DESIGN × BUILD', rows = 7 }) {
 /* ─────────────────────────────────────────────────────────────
    STICKERS — throwable, draggable cards
    ───────────────────────────────────────────────────────────── */
-export function Playground({ items }) {
+// ragged, hand-torn ends for a strip of tape (seeded so it is stable per item)
+function torn(seed) {
+  let k = seed * 97 + 13
+  const rnd = () => { k = (k * 9301 + 49297) % 233280; return k / 233280 }
+  const L = [], R = []
+  for (let i = 0; i <= 8; i++) {
+    const y = (i / 8) * 100
+    L.push(`${(rnd() * 6).toFixed(1)}px ${y}%`)
+    R.push(`calc(100% - ${(rnd() * 6).toFixed(1)}px) ${100 - y}%`)
+  }
+  return `polygon(${[...L, ...R].join(',')})`
+}
+
+export function Playground({ items, tape = false }) {
   const ref = useRef()
   const [z, setZ] = useState(1)
   useEffect(() => {
@@ -140,7 +153,9 @@ export function Playground({ items }) {
           if (s.x < 0) { s.x = 0; s.vx *= -0.6 } if (s.x > mw) { s.x = mw; s.vx *= -0.6 }
           if (s.y < 0) { s.y = 0; s.vy *= -0.6 } if (s.y > mh) { s.y = mh; s.vy *= -0.6 }
         }
-        s.el.style.transform = `translate(${s.x}px, ${s.y}px) rotate(${s.r + s.vx * 0.6}deg)`
+        s.el.style.transform = tape
+          ? `translate(${s.x}px, ${s.y}px) rotate(${s.r + (s.drag ? 3 + Math.max(-6, Math.min(6, s.vx * 0.5)) : 0)}deg)`
+          : `translate(${s.x}px, ${s.y}px) rotate(${s.r + s.vx * 0.6}deg)`
       })
       return moving
     }
@@ -149,6 +164,14 @@ export function Playground({ items }) {
     const offs = state.map((s) => {
       let lx, ly
       const down = (e) => {
+        if (tape) {
+          // a faint sticky mark stays where the tape was
+          const m = document.createElement('i')
+          m.className = 'tape-mark'
+          m.style.cssText = `width:${s.el.offsetWidth}px;height:${s.el.offsetHeight}px;transform:translate(${s.x}px,${s.y}px) rotate(${s.r}deg)`
+          box.appendChild(m); setTimeout(() => m.remove(), 4000)
+          s.el.classList.remove('stuck')
+        }
         s.drag = true; s.el.classList.add('drag'); s.el.style.zIndex = ++top; setZ(top)
         lx = e.clientX; ly = e.clientY; s.el.setPointerCapture(e.pointerId); loop.wake()
       }
@@ -157,22 +180,29 @@ export function Playground({ items }) {
         s.vx = e.clientX - lx; s.vy = e.clientY - ly
         s.x += s.vx; s.y += s.vy; lx = e.clientX; ly = e.clientY
       }
-      const up = () => { s.drag = false; s.el.classList.remove('drag') }
-      s.el.addEventListener('pointerdown', down); s.el.addEventListener('pointermove', move); s.el.addEventListener('pointerup', up)
-      return () => { s.el.removeEventListener('pointerdown', down); s.el.removeEventListener('pointermove', move); s.el.removeEventListener('pointerup', up) }
+      const up = () => {
+        if (!s.drag) return
+        s.drag = false; s.el.classList.remove('drag')
+        if (tape) { s.vx = s.vy = 0; void s.el.offsetWidth; s.el.classList.add('stuck'); loop.wake() }
+      }
+      s.el.addEventListener('pointerdown', down); s.el.addEventListener('pointermove', move); s.el.addEventListener('pointerup', up); s.el.addEventListener('pointercancel', up)
+      return () => { s.el.removeEventListener('pointerdown', down); s.el.removeEventListener('pointermove', move); s.el.removeEventListener('pointerup', up); s.el.removeEventListener('pointercancel', up) }
     })
     return () => { loop.stop(); removeEventListener('resize', resize); offs.forEach((f) => f()) }
-  }, [items])
+  }, [items, tape])
   return (
-    <div className="playground" ref={ref} data-z={z}>
+    <div className={`playground${tape ? ' tape-board' : ''}`} ref={ref} data-z={z}>
+      {tape && <><i className="washi w1" aria-hidden="true" /><i className="washi w2" aria-hidden="true" /></>}
       {items.map((it, i) =>
         it.src ? (
           <div className="sticker photo" key={i} data-cursor="Drag"><img src={it.src} alt="" draggable="false" />{it.caption}</div>
         ) : (
-          <div className="sticker" key={i} style={{ background: it.bg, color: it.fg || '#fff' }} data-cursor="Drag">{it.label}</div>
+          tape
+            ? <div className="sticker tape" key={i} style={{ '--tape': it.bg, '--lbl': it.fg || '#1d1a17', clipPath: 'none' }} data-cursor="Peel me"><span style={{ clipPath: torn(i) }}>{it.label}</span></div>
+            : <div className="sticker" key={i} style={{ background: it.bg, color: it.fg || '#fff' }} data-cursor="Drag">{it.label}</div>
         )
       )}
-      <span className="play-hint">↖ Drag & throw my toolbox around</span>
+      <span className="play-hint">{tape ? 'peel a piece of tape off and stick it somewhere else' : '↖ Drag & throw my toolbox around'}</span>
     </div>
   )
 }
@@ -216,7 +246,7 @@ export function useNameField(ref) {
   }, [ref])
 }
 
-export const Letters = ({ text }) => [...text].map((c, i) => <span className="ltr" key={i}>{c}</span>)
+export const Letters = ({ text }) => [...text].map((c, i) => <span className="ltr" key={i}>{c === ' ' ? '\u00a0' : c}</span>)
 
 /* ─────────────────────────────────────────────────────────────
    TYPER — a block "cursor" sweeps across the name. Each letter
@@ -297,46 +327,118 @@ export function HoverPreview({ scope }) {
 
 /* ─────────────────────────────────────────────────────────────
    DEVICE — Apple-style 3D mockups that walk you through the product.
-   phones: a fan of up to three phones. On hover the lead phone steps
-   forward and pages through the tour screens.
-   laptop: a lid that swings open on reveal. On hover the screen zooms
-   in, scrolls long pages and slides between the others.
-   A small bar shows where you are in the tour.
+   On hover a small pointer (a finger on phones) uses the product like a
+   person would: it scrolls the page, moves to a real link or button,
+   clicks, and the next screen opens — a page load on the laptop, a push
+   on the phone. Then it loops.
    ───────────────────────────────────────────────────────────── */
-const stepMs = (s) => (s.scroll ? 6200 : 2600)
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+// play a Web Animation and keep its end state as inline style
+const anim = (el, kf, opt) => {
+  const a = el.animate(kf, { fill: 'forwards', ...opt })
+  return a.finished.then(() => { try { a.commitStyles() } catch { /* detached */ } a.cancel() }, () => {})
+}
 
-function TourBar({ tour, step, tick }) {
-  if (!tour || (tour.length < 2 && !tour[0].label)) return null
+function Screens({ tour, phone }) {
   return (
-    <div className="tour-bar" aria-hidden="true">
-      <span className="segs">{tour.map((s, i) => (
-        <i key={i === step ? `on${tick}` : i} className={i < step ? 'done' : i === step ? 'on' : ''} style={i === step ? { '--t': `${stepMs(s)}ms` } : null} />
-      ))}</span>
-      {tour[step].label && <span className="lbl" key={tick}>{tour[step].label}</span>}
+    <div className={`tour${phone ? ' tour-phone' : ''}`}>
+      {tour.map((s, i) => (
+        <div className="sl" key={i} style={i === 0 ? { opacity: 1, zIndex: 2 } : null}>
+          <div className={`pg${s.ar ? ' long' : ''}`} style={{ backgroundImage: `url(${s.src})`, ...(s.ar ? { aspectRatio: `1 / ${s.ar}` } : null) }} />
+        </div>
+      ))}
+      <span className="tap" />
+      <span className="ghost">{phone ? <i /> : <svg viewBox="0 0 16 22" aria-hidden="true"><path d="M1.5 1.5 L1.5 17.2 L5.4 13.6 L8.1 19.9 L10.8 18.7 L8.2 12.6 L13.6 12.4 Z" /></svg>}</span>
     </div>
   )
 }
 
-function Slides({ tour, step }) {
-  return (
-    <div className="tour">
-      {tour.map((s, i) => {
-        const cls = `sl${i === step ? ' on' : i < step ? ' past' : ''}`
-        return s.scroll
-          ? <div key={s.src} className={`${cls} scroll`} style={{ backgroundImage: `url(${s.src})`, '--pan': `${stepMs(s) - 900}ms` }} />
-          : <img key={s.src} src={s.src} alt="" loading="lazy" draggable="false" className={cls} />
-      })}
-    </div>
-  )
+function useWalkthrough(ref, tour, phone, on, onStep) {
+  const stepCb = useRef(onStep)
+  stepCb.current = onStep
+  useEffect(() => {
+    const box = ref.current?.querySelector('.tour')
+    if (!box || !tour) return
+    const sls = [...box.querySelectorAll(':scope > .sl')]
+    const ghost = box.querySelector('.ghost'), dot = ghost.firstChild, tapEl = box.querySelector('.tap')
+    const reset = () => {
+      box.querySelectorAll('*').forEach((e) => e.getAnimations().forEach((x) => x.cancel()))
+      sls.forEach((sl, i) => { Object.assign(sl.style, { opacity: i ? 0 : 1, zIndex: i ? 1 : 2, transform: '', filter: '' }); sl.firstChild.style.transform = '' })
+      ghost.style.opacity = 0
+      stepCb.current?.(0)
+    }
+    if (!on || reduced()) { reset(); return }
+
+    let alive = true, cur = 0, sy = 0, gx = phone ? 0.62 : 0.66, gy = phone ? 0.7 : 0.72
+    const go = async (p) => { await p; if (!alive) throw new Error('stop') }
+    const at = (x, y) => `translate(${(x * box.clientWidth).toFixed(1)}px, ${(y * box.clientHeight).toFixed(1)}px)`
+    const moveTo = (x, y) => {
+      const dist = Math.hypot(x - gx, y - gy), from = at(gx, gy)
+      gx = x; gy = y
+      return anim(ghost, [{ transform: from }, { transform: at(x, y) }], { duration: 420 + dist * 700, easing: 'cubic-bezier(.35,.1,.2,1)' })
+    }
+    const press = () => {
+      tapEl.style.transform = at(gx, gy)
+      tapEl.animate([{ opacity: 0.7, scale: 0.2 }, { opacity: 0, scale: 1 }], { duration: 560, easing: 'cubic-bezier(.2,.7,.3,1)', pseudoElement: '::before' })
+      return anim(dot, [{ scale: 1 }, { scale: 0.78, offset: 0.4 }, { scale: 1 }], { duration: 260, easing: 'ease-out' })
+    }
+    const scroll = (f) => {
+      const sl = sls[cur], pg = sl.firstChild, max = pg.offsetHeight - sl.offsetHeight
+      if (max <= 1) return Promise.resolve()
+      const to = -f * max, d = Math.abs(to - sy)
+      const p = anim(pg, [{ transform: `translateY(${sy}px)` }, { transform: `translateY(${to}px)` }], { duration: Math.min(2600, 700 + d * 1.6), easing: 'cubic-bezier(.45,.05,.25,1)' })
+      sy = to
+      return p
+    }
+    const show = async (i, back) => {
+      const a = sls[cur], b = sls[i]
+      stepCb.current?.(i)
+      b.firstChild.style.transform = ''; b.style.zIndex = 3
+      const ease = 'cubic-bezier(.2,.8,.2,1)'
+      if (phone && !back) {
+        await Promise.all([
+          anim(b, [{ opacity: 1, transform: 'translateX(100%)' }, { opacity: 1, transform: 'none' }], { duration: 560, easing: ease }),
+          anim(a, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'translateX(-30%)', filter: 'brightness(.8)' }], { duration: 560, easing: ease }),
+        ])
+      } else {
+        await anim(b, [{ opacity: 0, transform: phone ? 'scale(1.03)' : 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: back ? 520 : 420, easing: 'cubic-bezier(.25,.8,.25,1)' })
+      }
+      Object.assign(a.style, { opacity: 0, zIndex: 1, transform: '', filter: '' }); a.firstChild.style.transform = ''
+      b.style.zIndex = 2; cur = i; sy = 0
+    }
+
+    ;(async () => {
+      try {
+        await go(wait(350))
+        ghost.style.transform = at(gx, gy)
+        anim(ghost, [{ opacity: 0 }, { opacity: 1 }], { duration: 260 })
+        for (;;) {
+          for (let i = 0; i < tour.length; i++) {
+            if (i !== cur) await go(show(i))
+            const st = tour[i]
+            await go(wait(phone ? 500 : 650))
+            for (const f of st.scroll || []) { await go(scroll(f)); await go(wait(380)) }
+            if (st.tap) {
+              for (const [x, y] of st.tap) { await go(moveTo(x, y)); await go(wait(140)); await go(press()); await go(wait(220)) }
+            } else await go(wait(1700))
+          }
+          await go(show(0, true))
+          await go(wait(300))
+        }
+      } catch { /* stopped */ }
+    })()
+    return () => { alive = false; reset() }
+  }, [on, tour, phone])
 }
 
 export function Device({ d, alt = '', hover, auto = false }) {
   const ref = useRef()
   const [shown, setShown] = useState(false)
   const [play, setPlay] = useState(false)
-  const [tick, setTick] = useState(0)
-  const tour = d.tour || (d.kind === 'laptop' ? [{ src: d.screen }] : null)
-  const step = tour ? tick % tour.length : 0
+  const tour = d.tour || null
+  const phone = d.kind !== 'laptop'
+  const step = 0 // side phones stay put; only the middle phone plays
+  useWalkthrough(ref, tour, phone, play && shown)
 
   useEffect(() => {
     const el = ref.current
@@ -348,62 +450,62 @@ export function Device({ d, alt = '', hover, auto = false }) {
     io.observe(el)
     const zone = (hover && el.closest(hover)) || el.parentElement
     const enter = () => { if (!auto) setPlay(true) }
-    const out = () => { if (!auto) { setPlay(false); setTick(0) } }
+    const out = () => { if (!auto) setPlay(false) }
     zone.addEventListener('pointerenter', enter); zone.addEventListener('pointerleave', out)
     zone.addEventListener('focusin', enter); zone.addEventListener('focusout', out)
     const offs = () => { io.disconnect(); zone.removeEventListener('pointerenter', enter); zone.removeEventListener('pointerleave', out); zone.removeEventListener('focusin', enter); zone.removeEventListener('focusout', out) }
-    if (d.kind === 'laptop') return offs
+    if (!phone) return offs
 
     let tx = 0, ty = 0, x = 0, y = 0, raf = 0
     const frame = () => {
       x += (tx - x) * 0.08; y += (ty - y) * 0.08
-      el.style.setProperty('--ry', `${(x * 14).toFixed(2)}deg`)
-      el.style.setProperty('--rx', `${(-y * 9).toFixed(2)}deg`)
+      el.style.setProperty('--ry', `${(x * 10).toFixed(2)}deg`)
+      el.style.setProperty('--rx', `${(-y * 6).toFixed(2)}deg`)
       el.style.setProperty('--sx', `${(50 + x * 60).toFixed(1)}%`)
       raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.002 ? requestAnimationFrame(frame) : 0
     }
-    const go = () => { if (!raf) raf = requestAnimationFrame(frame) }
+    const nudge = () => { if (!raf) raf = requestAnimationFrame(frame) }
     const move = (e) => {
       const r = zone.getBoundingClientRect()
-      tx = ((e.clientX - r.left) / r.width - 0.5) * 2; ty = ((e.clientY - r.top) / r.height - 0.5) * 2; go()
+      tx = ((e.clientX - r.left) / r.width - 0.5) * 2; ty = ((e.clientY - r.top) / r.height - 0.5) * 2; nudge()
     }
-    const leave = () => { tx = 0; ty = 0; go() }
+    const leave = () => { tx = 0; ty = 0; nudge() }
     zone.addEventListener('pointermove', move); zone.addEventListener('pointerleave', leave)
     return () => { offs(); cancelAnimationFrame(raf); zone.removeEventListener('pointermove', move); zone.removeEventListener('pointerleave', leave) }
-  }, [hover, d.kind, auto])
-
-  // advance the tour while playing
-  useEffect(() => {
-    if (!play || !tour || !shown) return
-    const id = setTimeout(() => setTick((t) => t + 1), stepMs(tour[step]))
-    return () => clearTimeout(id)
-  }, [play, tick, shown])
+  }, [hover, phone, auto])
 
   const cls = `${shown ? ' in' : ''}${play && shown ? ' play' : ''}`
-
-  if (d.kind === 'laptop') return (
+  if (!phone) return (
     <div className={`dev dev-laptop${cls}`} ref={ref} role="img" aria-label={alt}>
       <div className="dev-stage">
-        <div className="lid"><div className="bezel"><Slides tour={tour} step={step} /><i className="notch" /><i className="sheen" /></div></div>
+        <div className="lid"><div className="bezel">
+          {tour ? <Screens tour={tour} /> : <img src={d.screen} alt="" loading="lazy" />}
+          <i className="notch" /><i className="sheen" />
+        </div></div>
         <div className="base"><i className="lip" /></div>
       </div>
-
     </div>
   )
   const s = d.screens
   const order = s.length === 3 ? ['l', 'c', 'r'] : s.length === 2 ? ['l', 'r'] : ['c']
-  const imgs = s.length === 3 ? [s[1], s[0], s[2]] : s
-  const lead = s.length === 2 ? 1 : s.length === 3 ? 1 : 0
+  const lead = s.length === 1 ? 0 : 1
+  // Side phones show screens the lead phone doesn't start on, so all three differ at rest.
+  let imgs = s.length === 3 ? [s[1], s[0], s[2]] : s
+  if (tour && s.length > 1) {
+    const pool = [...new Set([...tour.map((t) => t.src), ...s])]
+    const ci = Math.max(0, pool.indexOf(tour[step].src)), n = pool.length
+    const next = pool[(ci + 1) % n], prev = pool[(ci - 1 + n) % n]
+    imgs = s.length === 3 ? [prev, tour[step].src, next] : [next, tour[step].src]
+  }
   return (
     <div className={`dev dev-phones n${s.length}${cls}`} ref={ref} role="img" aria-label={alt}>
       <div className="dev-stage">
         {imgs.map((src, i) => (
-          <div className={`dphone p-${order[i]}${tour && i === lead ? ' lead' : ''}`} key={src}>
-            <div className="scr">{tour && i === lead ? <Slides tour={tour} step={step} /> : <img src={src} alt="" loading="lazy" />}<i className="sheen" /></div>
+          <div className={`dphone p-${order[i]}${tour && i === lead ? ' lead' : ''}`} key={order[i]}>
+            <div className="scr">{tour && i === lead ? <Screens tour={tour} phone /> : <img key={src} className="swap" src={src} alt="" loading="lazy" />}<i className="sheen" /></div>
           </div>
         ))}
       </div>
-
     </div>
   )
 }
