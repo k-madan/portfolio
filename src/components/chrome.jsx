@@ -5,46 +5,24 @@ import { contact } from '../data/resume'
 import { useCopy, Magnetic } from './ui'
 
 const LINKS = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/work', label: 'Case Studies', short: 'Work' },
+  { to: '/work', label: 'Work' },
   { to: '/about', label: 'About' },
   { to: '/resume', label: 'Resume' },
 ]
 
-/* ───── Floating pill nav with sliding active blob ───── */
-export function Nav({ theme, toggleTheme, openCmd }) {
-  const loc = useLocation()
-  const wrap = useRef()
-  const [blob, setBlob] = useState({ left: 0, width: 0 })
-  const [hide, setHide] = useState(false)
-
-  useLayoutEffect(() => {
-    const a = wrap.current?.querySelector('a.active')
-    if (a) setBlob({ left: a.offsetLeft, width: a.offsetWidth })
-    else setBlob((b) => ({ ...b, width: 0 }))
-  }, [loc.pathname])
-
-  useEffect(() => {
-    let last = scrollY
-    const on = () => { const y = scrollY; setHide(y > last && y > 300); last = y }
-    addEventListener('scroll', on, { passive: true })
-    return () => removeEventListener('scroll', on)
-  }, [])
-
+/* ───── Quiet nav: a small mark on the left, plain caps links in the top right corner ───── */
+export function Nav({ theme, toggleTheme }) {
+  const toContact = (e) => {
+    e.preventDefault()
+    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })
+  }
   return (
-    <nav className={`nav ${hide ? 'hide' : ''}`} aria-label="Main">
-      <Link to="/" className="logo" aria-label="Khushi Madan — home">k</Link>
-      <div className="nav-links" ref={wrap}>
-        <span className="nav-blob" style={{ left: blob.left, width: blob.width }} />
-        {LINKS.map((l) => (
-          <NavLink key={l.to} to={l.to} end={l.end}>
-            {l.short ? <><span className="long">{l.label}</span><span className="short-l">{l.short}</span></> : l.label}
-          </NavLink>
-        ))}
-      </div>
-      <div className="nav-tools">
-        <button className="icon-btn k" onClick={openCmd} aria-label="Open command menu" title="Command menu (⌘K)"><span className="kbd">⌘K</span></button>
-        <button className="icon-btn" onClick={toggleTheme} aria-label="Toggle dark mode" title="Toggle theme">
+    <nav className="nav" aria-label="Main">
+      <Link to="/" className="logo" aria-label="Khushi Madan, home">k</Link>
+      <div className="nav-links">
+        {LINKS.map((l) => <NavLink key={l.to} to={l.to}>{l.label}</NavLink>)}
+        <a href="#contact" onClick={toContact}>Contact</a>
+        <button className="nav-theme" onClick={toggleTheme} aria-label="Toggle dark mode" title="Toggle theme">
           {theme === 'dark' ? '☀︎' : '☾'}
         </button>
       </div>
